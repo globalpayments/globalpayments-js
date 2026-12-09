@@ -132,6 +132,7 @@ export default class UIForm {
   private totalNumberOfFields = 0;
   private hasInstallmentValidationError = false;
   private selectedSubmitType: "submit" | "submit-dcc" = "submit";
+  private tokenizationInProgress = false;
 
   /**
    * Instantiates a new UIForm object for a group of hosted fields
@@ -356,6 +357,8 @@ export default class UIForm {
     ["submit", "submit-dcc"].forEach((submitType) => {
       if (this.frames[submitType] !== undefined) {
         this.frames[submitType]!.on("click", () => {
+          // ignore repeat clicks while a token request is still running
+          if (this.tokenizationInProgress) return;
           this.selectedSubmitType = submitType as "submit" | "submit-dcc";
           this.populateCurrencyConversionAcceptedFromSubmit(this.selectedSubmitType);
           if (options.fieldValidation?.enabled) {
@@ -372,6 +375,13 @@ export default class UIForm {
         });
       }
     });
+
+    // release the submit lock once the token request has finished
+    const tokenizationFrame = this.frames[CardFormFieldNames.CardNumber] || this.frames[CardFormFieldNames.CardAccountNumber];
+    if (tokenizationFrame) {
+      tokenizationFrame.on("token-success", () => { this.tokenizationInProgress = false; });
+      tokenizationFrame.on("token-error", () => { this.tokenizationInProgress = false; });
+    }
 
     const cardNumber = this.frames[CardFormFieldNames.CardNumber];
     const cardCvv = this.frames[CardFormFieldNames.CardCvv];
@@ -981,6 +991,8 @@ export default class UIForm {
       }
     }
 
+    this.tokenizationInProgress = true;
+
     for (const type of fields) {
       if (type === "submit" || type === "submit-dcc") {
         continue;
@@ -1232,7 +1244,7 @@ export default class UIForm {
   private submitForm() {
     // support tokenization data flows to `card-number` / `account-number`
     const accountCardNumberFrame = this.frames[CardFormFieldNames.CardNumber] || this.frames[CardFormFieldNames.CardAccountNumber];
-    if (!accountCardNumberFrame) return;
+    if (!accountCardNumberFrame || this.tokenizationInProgress) return;
     this.requestDataFromAll(accountCardNumberFrame);
   }
 
