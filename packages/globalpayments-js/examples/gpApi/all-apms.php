@@ -74,7 +74,7 @@ $accessToken = $response->token ?? '';
             language: "en",
             allowedCardNetworks: [ GlobalPayments.enums.CardNetwork.Mastercard, GlobalPayments.enums.CardNetwork.Amex, GlobalPayments.enums.CardNetwork.Discover],
             reference: "",
-            cardCvvOption: GlobalPayments.enums.CardCvvOption.Mandatory,
+            // cardCvvOption: GlobalPayments.enums.CardCvvOption.Mandatory,
             //merchantId: "<?//= $merchant_id ?>//",
             apms: {
                 currencyCode: "PLN",
